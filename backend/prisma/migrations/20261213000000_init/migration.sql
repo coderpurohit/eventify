@@ -1,0 +1,95 @@
+-- CreateEnum
+CREATE TYPE "Role" AS ENUM ('USER', 'ADMIN');
+
+-- CreateEnum
+CREATE TYPE "EventCategory" AS ENUM ('CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE');
+
+-- CreateEnum
+CREATE TYPE "BookingStatus" AS ENUM ('CONFIRMED', 'CANCELLED');
+
+-- CreateTable
+CREATE TABLE "User" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "passwordHash" TEXT NOT NULL,
+    "role" "Role" NOT NULL DEFAULT 'USER',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Event" (
+    "id" TEXT NOT NULL,
+    "eventCode" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "description" TEXT NOT NULL,
+    "venue" TEXT NOT NULL,
+    "category" "EventCategory" NOT NULL,
+    "dateTime" TIMESTAMP(3) NOT NULL,
+    "ticketPrice" DECIMAL(10,2) NOT NULL,
+    "availableSeats" INTEGER NOT NULL,
+    "imageUrl" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Event_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Booking" (
+    "id" TEXT NOT NULL,
+    "bookingReference" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "eventId" TEXT NOT NULL,
+    "tickets" INTEGER NOT NULL,
+    "ticketPriceAtBooking" DECIMAL(10,2) NOT NULL,
+    "totalPrice" DECIMAL(12,2) NOT NULL,
+    "status" "BookingStatus" NOT NULL DEFAULT 'CONFIRMED',
+    "bookedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "cancelledAt" TIMESTAMP(3),
+
+    CONSTRAINT "Booking_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Event_eventCode_key" ON "Event"("eventCode");
+
+-- CreateIndex
+CREATE INDEX "Event_dateTime_idx" ON "Event"("dateTime");
+
+-- CreateIndex
+CREATE INDEX "Event_category_idx" ON "Event"("category");
+
+-- CreateIndex
+CREATE INDEX "Event_venue_idx" ON "Event"("venue");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Booking_bookingReference_key" ON "Booking"("bookingReference");
+
+-- CreateIndex
+CREATE INDEX "Booking_userId_bookedAt_idx" ON "Booking"("userId", "bookedAt");
+
+-- CreateIndex
+CREATE INDEX "Booking_eventId_idx" ON "Booking"("eventId");
+
+-- CreateIndex
+CREATE INDEX "Booking_status_idx" ON "Booking"("status");
+
+-- AddForeignKey
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "Event"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- Database-level safety nets (hand-written; Prisma's schema language cannot express CHECK constraints).
+-- Even a buggy query can never oversell an event or store a nonsensical booking.
+ALTER TABLE "Event" ADD CONSTRAINT "Event_availableSeats_non_negative" CHECK ("availableSeats" >= 0);
+ALTER TABLE "Event" ADD CONSTRAINT "Event_ticketPrice_non_negative" CHECK ("ticketPrice" >= 0);
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_tickets_positive" CHECK ("tickets" > 0);
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_totalPrice_non_negative" CHECK ("totalPrice" >= 0);

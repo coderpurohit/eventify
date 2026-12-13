@@ -1,0 +1,82 @@
+// Eventify data model.
+// Money uses Decimal (never floating point). Seat counts are only changed with
+// atomic conditional UPDATE statements (see src/services/bookingService.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EventCategory {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(USER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+}
+
+model Event {
+  id             String        @id @default(uuid())
+  eventCode      String        @unique
+  name           String
+  description    String
+  venue          String
+  category       EventCategory
+  dateTime       DateTime
+  ticketPrice    Decimal       @db.Decimal(10, 2)
+  availableSeats Int
+  imageUrl       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  bookings       Booking[]
+
+  @@index([dateTime])
+  @@index([category])
+  @@index([venue])
+}
+
+model Booking {
+  id                  String        @id @default(uuid())
+  bookingReference    String        @unique
+  userId              String
+  eventId             String
+  tickets             Int
+  // Snapshot of the price when the booking was made, so later price edits
+  // never change historical totals.
+  ticketPriceAtBooking Decimal      @db.Decimal(10, 2)
+  totalPrice          Decimal       @db.Decimal(12, 2)
+  status              BookingStatus @default(CONFIRMED)
+  bookedAt            DateTime      @default(now())
+  cancelledAt         DateTime?
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, bookedAt])
+  @@index([eventId])
+  @@index([status])
+}
