@@ -25,9 +25,10 @@ export async function listEvents(query: EventQuery, viewerRole?: Role) {
   // Several operators can share one `dateTime` filter (e.g. "after now" AND "before dateTo").
   const dateTime: Prisma.DateTimeFilter = {};
   if (scope === 'upcoming') dateTime.gt = now;
-  if (scope === 'past') dateTime.lte = now;
   if (query.dateFrom) dateTime.gte = query.dateFrom;
-  if (query.dateTo) dateTime.lte = dateTime.lte && dateTime.lte < query.dateTo ? dateTime.lte : query.dateTo;
+  let latest: Date | undefined = scope === 'past' ? now : undefined;
+  if (query.dateTo && (!latest || query.dateTo < latest)) latest = query.dateTo;
+  if (latest) dateTime.lte = latest;
 
   const where: Prisma.EventWhereInput = {};
   if (Object.keys(dateTime).length > 0) where.dateTime = dateTime;
@@ -49,12 +50,13 @@ export async function listEvents(query: EventQuery, viewerRole?: Role) {
     ];
   }
 
-  const sortField = { date: 'dateTime', price: 'ticketPrice', name: 'name' }[query.sortBy] as
-    | 'dateTime'
-    | 'ticketPrice'
-    | 'name';
   // `id` as a tie-breaker keeps pagination stable when many events share a date or price.
-  const orderBy: Prisma.EventOrderByWithRelationInput[] = [{ [sortField]: query.order }, { id: 'asc' }];
+  const orderBy: Prisma.EventOrderByWithRelationInput[] =
+    query.sortBy === 'price'
+      ? [{ ticketPrice: query.order }, { id: 'asc' }]
+      : query.sortBy === 'name'
+        ? [{ name: query.order }, { id: 'asc' }]
+        : [{ dateTime: query.order }, { id: 'asc' }];
 
   const [total, events] = await prisma.$transaction([
     prisma.event.count({ where }),
