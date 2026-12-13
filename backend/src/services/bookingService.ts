@@ -141,7 +141,7 @@ export async function cancelBooking(userId: string, bookingId: string) {
 export async function listUserBookings(userId: string, query: BookingListQuery) {
   const where: Prisma.BookingWhereInput = { userId, ...(query.status ? { status: query.status } : {}) };
 
-  const [total, bookings, byStatus] = await prisma.$transaction([
+  const [total, bookings, byStatusRaw] = await prisma.$transaction([
     prisma.booking.count({ where }),
     prisma.booking.findMany({
       where,
@@ -159,6 +159,12 @@ export async function listUserBookings(userId: string, query: BookingListQuery) 
     }),
   ]);
 
+  // Prisma cannot infer groupBy's result type inside $transaction([...]), so state the shape here.
+  const byStatus = byStatusRaw as unknown as {
+    status: string;
+    _count: { _all: number };
+    _sum: { tickets: number | null };
+  }[];
   const confirmed = byStatus.find((row) => row.status === 'CONFIRMED');
   const cancelled = byStatus.find((row) => row.status === 'CANCELLED');
   const summary = {
