@@ -150,7 +150,7 @@ const events: EventPlan[] = [
     ticketPrice: 2800,
     capacity: 300,
     sold: 0.33,
-    imageUrl: photo('photo-1475721027785-f74eca10e1f8'),
+    imageUrl: photo('photo-1781029711351-e915512bf69c'),
   },
   // ---------- Sports ----------
   {
@@ -203,7 +203,20 @@ const events: EventPlan[] = [
     ticketPrice: 600,
     capacity: 1800,
     sold: 0.22,
-    imageUrl: photo('photo-1540747913346-19e32dc3e97e'),
+    imageUrl: photo('photo-1626224583764-f87db24ac4ea'),
+  },
+  {
+    eventCode: 'SPT-TENNIS',
+    name: 'City Tennis Open: Finals Weekend',
+    description:
+      'Men’s and women’s singles finals on centre court, with a doubles showcase before the main matches. Gates open ninety minutes before the first match.',
+    venue: 'R.K. Khanna Tennis Stadium, New Delhi',
+    category: 'SPORTS',
+    dateTime: at(31, 16, 0),
+    ticketPrice: 1100,
+    capacity: 2000,
+    sold: 0.35,
+    imageUrl: photo('photo-1554068865-24cecd4e34b8'),
   },
   // ---------- Theatre ----------
   {
