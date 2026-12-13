@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import * as eventService from '../services/eventService';
+import * as bookingService from '../services/bookingService';
+import { requireUser } from '../middleware/auth';
 import { sendSuccess } from '../utils/response';
 import {
   addSeatsSchema,
@@ -7,6 +9,7 @@ import {
   eventQuerySchema,
   updateEventSchema,
 } from '../validators/event.validators';
+import { bookTicketsSchema } from '../validators/booking.validators';
 
 // Express types route params as `string | string[]` in some versions; ours are always one string.
 const idParam = (req: Request) => String(req.params.id);
@@ -39,4 +42,10 @@ export async function remove(req: Request, res: Response) {
 export async function addSeats(req: Request, res: Response) {
   const { seats } = addSeatsSchema.parse(req.body);
   sendSuccess(res, await eventService.addSeats(idParam(req), seats));
+}
+
+export async function book(req: Request, res: Response) {
+  const { tickets } = bookTicketsSchema.parse(req.body);
+  const booking = await bookingService.bookTickets(requireUser(req).id, idParam(req), tickets);
+  sendSuccess(res, booking, 201);
 }
