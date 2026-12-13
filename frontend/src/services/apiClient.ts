@@ -1,6 +1,6 @@
 import type { BookingSummary, PageMeta } from '../types';
 
-const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api').replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '');
 const TOKEN_KEY = 'eventify.token';
 
 /** localStorage can throw (private mode, blocked storage), so every access is guarded. */
